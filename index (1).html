@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Healthcare Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0f1a;
+    color: #e2e8f0;
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 24px 20px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 .icon { color: #38bdf8; }
+  .header p { font-size: 12px; color: #64748b; margin-top: 4px; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .tab {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    border-radius: 8px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-transform: capitalize;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .tab.active { background: #38bdf833; color: #38bdf8; }
+  .tab:hover:not(.active) { color: #94a3b8; }
+
+  .kpi-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .kpi-card {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 14px;
+    padding: 18px 20px;
+    flex: 1 1 140px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card .glow {
+    position: absolute; top: -12px; right: -12px;
+    width: 70px; height: 70px; border-radius: 50%;
+  }
+  .kpi-card .label {
+    font-size: 11px; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 1.2px;
+    margin-bottom: 6px; position: relative;
+  }
+  .kpi-card .value { font-size: 26px; font-weight: 700; position: relative; }
+  .kpi-card .sub { font-size: 11px; color: #64748b; margin-top: 4px; position: relative; }
+
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+  }
+  .chart-card {
+    background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 20px 16px 14px;
+  }
+  .chart-card.full-width { grid-column: 1 / -1; }
+  .chart-card .chart-title {
+    font-size: 13px; font-weight: 600; color: #cbd5e1;
+    margin-bottom: 14px; padding-left: 4px; letter-spacing: 0.4px;
+  }
+  .chart-card canvas { max-height: 240px; }
+
+  .scatter-legend {
+    display: flex; gap: 14px; justify-content: center;
+    flex-wrap: wrap; margin-top: 10px;
+  }
+  .scatter-legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #94a3b8;
+  }
+  .scatter-legend-item .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .footer { margin-top: 28px; text-align: center; font-size: 11px; color: #334155; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1><span class="icon">⚕</span> Healthcare Analytics</h1>
+    <p>5,000 patients · Jan 2023 – Dec 2024</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" onclick="switchTab('departments')">Departments</button>
+    <button class="tab" onclick="switchTab('trends')">Trends</button>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card" style="border:1px solid #38bdf833">
+    <div class="glow" style="background:#38bdf815"></div>
+    <div class="label">Total Patients</div>
+    <div class="value" style="color:#38bdf8">5,000</div>
+    <div class="sub">across all depts</div>
+  </div>
+  <div class="kpi-card" style="border:1px solid #a78bfa33">
+    <div class="glow" style="background:#a78bfa15"></div>
+    <div class="label">Avg Length of Stay</div>
+    <div class="value" style="color:#a78bfa">4.43 days</div>
+    <div class="sub">hospital avg</div>
+  </div>
+  <div class="kpi-card" style="border:1px solid #fb923c33">
+    <div class="glow" style="background:#fb923c15"></div>
+    <div class="label">Avg Cost / Patient</div>
+    <div class="value" style="color:#fb923c">$10k</div>
+    <div class="sub">per admission</div>
+  </div>
+  <div class="kpi-card" style="border:1px solid #f43f5e33">
+    <div class="glow" style="background:#f43f5e15"></div>
+    <div class="label">Mortality Rate</div>
+    <div class="value" style="color:#f43f5e">2.3%</div>
+    <div class="sub">overall</div>
+  </div>
+  <div class="kpi-card" style="border:1px solid #34d39933">
+    <div class="glow" style="background:#34d39915"></div>
+    <div class="label">Total Revenue</div>
+    <div class="value" style="color:#34d399">$50.2M</div>
+    <div class="sub">2023–2024</div>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<div id="tab-overview" class="tab-panel active">
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">👥 Patients by Age Group & Gender</div>
+      <canvas id="chartAgeGender"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">💰 Total Cost by Diagnosis</div>
+      <canvas id="chartCostDiag"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">📊 Patient Outcomes by Department</div>
+      <canvas id="chartOutcomes"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">📅 Admissions by Day of Week</div>
+      <canvas id="chartDayOfWeek"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- DEPARTMENTS -->
+<div id="tab-departments" class="tab-panel">
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">🏥 Avg Length of Stay by Department</div>
+      <canvas id="chartLOS"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">💵 Patient Volume vs Avg Cost</div>
+      <canvas id="chartScatter"></canvas>
+      <div class="scatter-legend" id="scatterLegend"></div>
+    </div>
+    <div class="chart-card full-width">
+      <div class="chart-title">📊 Outcome Breakdown by Department</div>
+      <canvas id="chartOutcomes2"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- TRENDS -->
+<div id="tab-trends" class="tab-panel">
+  <div class="chart-grid">
+    <div class="chart-card full-width">
+      <div class="chart-title">📈 Monthly Admission Trends (Jan 2023 – Dec 2024)</div>
+      <canvas id="chartMonthly" style="max-height:280px"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">📅 Admissions by Day of Week</div>
+      <canvas id="chartDayOfWeek2"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">👥 Age & Gender Distribution</div>
+      <canvas id="chartAgeGender2"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Data: Synthetic · 5,000 patients · Generated from healthcare-data-analysis project</div>
+
+<script>
+const DATA = {
+  ageGroups: ["0-17","18-34","35-49","50-64","65-79","80+"],
+  female:    [96, 324, 612, 758, 515, 260],
+  male:      [71, 285, 581, 724, 517, 257],
+  months: ["Jan '23","Feb '23","Mar '23","Apr '23","May '23","Jun '23","Jul '23","Aug '23","Sep '23","Oct '23","Nov '23","Dec '23","Jan '24","Feb '24","Mar '24","Apr '24","May '24","Jun '24","Jul '24","Aug '24","Sep '24","Oct '24","Nov '24","Dec '24"],
+  monthlyCounts: [202,180,228,205,222,208,205,228,217,220,196,180,212,205,198,195,210,207,197,228,193,241,200,223],
+  depts: ["ICU","Neurology","Cardiology","Orthopedics","Emergency"],
+  deptColors: ["#a78bfa","#fb923c","#38bdf8","#34d399","#f472b6"],
+  avgLOS: [9.68, 6.78, 4.73, 3.69, 1.67],
+  diagnoses: ["Heart Disease","Infection","Fracture","Diabetes","Stroke"],
+  diagCosts: [12408102, 12137362, 10434822, 8049904, 7161568],
+  diagColors: ["#e11d48","#f97316","#eab308","#22c55e","#6366f1"],
+  outcomeDepts: ["Cardiology","Emergency","ICU","Neurology","Orthopedics"],
+  outDischarged: [1135, 1300, 442, 676, 918],
+  outTransferred: [94, 125, 41, 68, 86],
+  outDeceased: [41, 20, 13, 17, 24],
+  days: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+  dayCounts: [733, 734, 655, 723, 705, 745, 705],
+  scatterDepts: ["Cardiology","Emergency","ICU","Neurology","Orthopedics"],
+  scatterColors: ["#38bdf8","#f472b6","#a78bfa","#fb923c","#34d399"],
+  scatterX: [1270, 1445, 496, 761, 1028],
+  scatterY: [10593, 4560, 20362, 14641, 8666]
+};
+
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#1e293b';
+const grid = '#1e293b';
+const ticks = { color: '#94a3b8', font: { size: 11 } };
+
+function barAge(id) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: {
+      labels: DATA.ageGroups,
+      datasets: [
+        { label: 'Female', data: DATA.female, backgroundColor: '#f472b6', borderRadius: 4, barThickness: 18 },
+        { label: 'Male',   data: DATA.male,   backgroundColor: '#38bdf8', borderRadius: 4, barThickness: 18 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { labels: { color: '#94a3b8', font: { size: 12 } } } },
+      scales: { x: { grid: { color: grid }, ticks }, y: { grid: { color: grid }, ticks } }
+    }
+  });
+}
+
+function pieCostDiag() {
+  new Chart(document.getElementById('chartCostDiag'), {
+    type: 'doughnut',
+    data: {
+      labels: DATA.diagnoses,
+      datasets: [{ data: DATA.diagCosts, backgroundColor: DATA.diagColors, borderColor: '#0a0f1a', borderWidth: 3 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true, cutout: '55%',
+      plugins: {
+        legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10 } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': $' + (ctx.parsed / 1e6).toFixed(1) + 'M' } }
+      }
+    }
+  });
+}
+
+function stackedOutcomes(id) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: {
+      labels: DATA.outcomeDepts,
+      datasets: [
+        { label: 'Discharged',  data: DATA.outDischarged,  backgroundColor: '#34d399' },
+        { label: 'Transferred', data: DATA.outTransferred, backgroundColor: '#fb923c' },
+        { label: 'Deceased',    data: DATA.outDeceased,    backgroundColor: '#f43f5e', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+      scales: {
+        x: { stacked: true, grid: { color: grid }, ticks: { ...ticks, font: { size: 10 } } },
+        y: { stacked: true, grid: { color: grid }, ticks }
+      }
+    }
+  });
+}
+
+function barDayOfWeek(id) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: {
+      labels: DATA.days,
+      datasets: [{ label: 'Admissions', data: DATA.dayCounts, backgroundColor: '#6366f1', borderRadius: 4, barThickness: 30 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: grid }, ticks }, y: { grid: { color: grid }, ticks, min: 600, max: 780 } }
+    }
+  });
+}
+
+function barLOS() {
+  new Chart(document.getElementById('chartLOS'), {
+    type: 'bar',
+    data: {
+      labels: DATA.depts,
+      datasets: [{ label: 'Avg LOS (days)', data: DATA.avgLOS, backgroundColor: DATA.deptColors, borderRadius: 4, barThickness: 22 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed + ' days' } }
+      },
+      scales: {
+        x: { grid: { color: grid }, ticks: { ...ticks, callback: v => v + 'd' } },
+        y: { grid: { color: grid }, ticks: { ...ticks, color: '#cbd5e1', font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+function scatterVolumeCost() {
+  new Chart(document.getElementById('chartScatter'), {
+    type: 'scatter',
+    data: {
+      datasets: DATA.scatterDepts.map((dept, i) => ({
+        label: dept,
+        data: [{ x: DATA.scatterX[i], y: DATA.scatterY[i] }],
+        backgroundColor: DATA.scatterColors[i],
+        pointRadius: 9, pointHoverRadius: 12
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: grid }, ticks, title: { display: true, text: 'Patient Count', color: '#64748b', font: { size: 11 } } },
+        y: { grid: { color: grid }, ticks: { ...ticks, callback: v => '$' + (v / 1000) + 'k' }, title: { display: true, text: 'Avg Cost', color: '#64748b', font: { size: 11 } } }
+      }
+    }
+  });
+  const leg = document.getElementById('scatterLegend');
+  DATA.scatterDepts.forEach((d, i) => {
+    leg.innerHTML += `<div class="scatter-legend-item"><div class="dot" style="background:${DATA.scatterColors[i]}"></div>${d}</div>`;
+  });
+}
+
+function lineMonthly() {
+  new Chart(document.getElementById('chartMonthly'), {
+    type: 'line',
+    data: {
+      labels: DATA.months,
+      datasets: [{
+        label: 'Admissions', data: DATA.monthlyCounts,
+        borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.08)',
+        borderWidth: 2.5, fill: true, tension: 0.3,
+        pointRadius: 3, pointBackgroundColor: '#38bdf8',
+        pointBorderColor: '#0a0f1a', pointBorderWidth: 2,
+        pointHoverRadius: 5, pointHoverBackgroundColor: '#a78bfa'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: grid }, ticks: { ...ticks, maxRotation: 45, font: { size: 9.5 } } },
+        y: { grid: { color: grid }, ticks, min: 160, max: 260 }
+      }
+    }
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => { if (t.textContent.toLowerCase() === name) t.classList.add('active'); });
+
+  if (name === 'departments' && !window._deptCharted) {
+    window._deptCharted = true;
+    barLOS(); scatterVolumeCost(); stackedOutcomes('chartOutcomes2');
+  }
+  if (name === 'trends' && !window._trendCharted) {
+    window._trendCharted = true;
+    lineMonthly(); barDayOfWeek('chartDayOfWeek2'); barAge('chartAgeGender2');
+  }
+}
+
+// Init overview charts
+barAge('chartAgeGender');
+pieCostDiag();
+stackedOutcomes('chartOutcomes');
+barDayOfWeek('chartDayOfWeek');
+</script>
+</body>
+</html>
